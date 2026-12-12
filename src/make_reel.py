@@ -218,6 +218,7 @@ def place(img, z, bg=None):
 
 # 動画での物撮りの動き: 写真を大きめに置き、ゆっくり流れながら少しだけ拡大する
 # (横に広い写真は左→右、縦長の写真は上→下)。動く範囲は写真用の枠の中だけで、上下の文字には重ならない
+STILL = True   # True: 写真を動かさず、置くだけにする(ズームも流れもなし)
 PAN = dict(START=1.12, END=1.22)      # 横に広い写真: 枠に収まる大きさに対する倍率(始まり → 終わり)
 PAN_TALL = dict(START=0.86, END=0.92)  # 縦長の写真: 画面の横幅に対する写真の幅(始まり → 終わり)
 
@@ -234,7 +235,7 @@ def place_pan(img, p, bg):
     im = trim_white(img, bg)
     top, ph = STUDIO["PY"] - 20, STUDIO["PH"] + 40          # 動く範囲(画面の横幅いっぱい × 写真用の枠の高さ)
     fit = min(W / im.width, ph / im.height)
-    e = soft(p)
+    e = 0.5 if STILL else soft(p)   # 動かさないときは、真ん中で止めておく
     if im.width * fit * PAN["START"] > W:
         # 横に広い写真: 拡大しながら左→右へ。上下が切れすぎないよう、高さは枠の1.15倍まで
         sc = min(fit * (PAN["START"] + (PAN["END"] - PAN["START"]) * e), ph * 1.15 / im.height)
@@ -437,7 +438,7 @@ def render(cfg, out_path):
     sc = scenes_for(cfg)
     hold = float(cfg.get("seconds_per_image", TOTAL_SECONDS / len(sc)))  # 1枚あたりの秒数
     fade = float(cfg.get("crossfade", 0.9))            # 切り替えにかける秒数(長いほどゆっくり)
-    default_zoom = 0.10 if cfg.get("template") == "zoom" else 0.06
+    default_zoom = 0.0 if STILL else (0.10 if cfg.get("template") == "zoom" else 0.06)
     zoom_amt = float(cfg.get("zoom", default_zoom))    # ズームの量(0.06 = 6%)
     total = hold * len(sc)
     n = int(round(total * FPS))
